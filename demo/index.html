@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emoji Search JA/EN · 日英の絵文字検索</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 ui-sans-serif,system-ui;--accent:#fe6a4e;--card:color-mix(in srgb,CanvasText 6%,Canvas)}body{max-width:46rem;margin:0 auto;padding:clamp(1.25rem,5vw,4rem)}h1{font-size:clamp(2.25rem,8vw,4.25rem);letter-spacing:-.06em;line-height:1;margin:.3em 0}.eyebrow{font-size:.8rem;font-weight:800;letter-spacing:.18em;color:color-mix(in srgb,var(--accent),CanvasText 28%)}p{max-width:35em}label{display:block;font-weight:700;margin-bottom:.4rem}input,select,button{font:inherit}input,select{padding:.75rem;border:1px solid color-mix(in srgb,CanvasText 25%,Canvas);border-radius:.8rem;background:Canvas;color:CanvasText}input{min-width:0;flex:1}.row,.examples{display:flex;gap:.5rem;flex-wrap:wrap}button{cursor:pointer;border:none;background:var(--card);color:CanvasText;border-radius:.8rem;padding:.5rem .75rem}button:hover{background:color-mix(in srgb,var(--accent) 18%,Canvas)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.examples{margin:.8rem 0 1.5rem}#results{padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem;list-style:none}#results button{width:100%;text-align:left;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.75rem;min-height:4rem}.glyph{font-size:1.65rem}.hint{font-size:.76rem;display:block;color:color-mix(in srgb,CanvasText 70%,Canvas)}small{color:color-mix(in srgb,CanvasText 70%,Canvas)}footer{margin-top:2rem;border-top:1px solid var(--card);padding-top:1rem}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">日本語 × ENGLISH · OFFLINE</div>
+<h1>Emoji Search JA/EN</h1>
+<p>「きまず」、<i>no cap</i>、打ちかけの <i>tsund</i>。日英のことばから絵文字を探せます。</p>
+<label for="query">絵文字を検索</label>
+<div class="row"><input id="query" type="search" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="きまず、lmao、🍣" autofocus><select id="language" aria-label="検索の言語"><option value="auto">自動</option><option value="ja">日本語</option><option value="en">English</option></select></div>
+<div class="examples" aria-label="検索例"><button>きまず</button><button>tsund</button><button>no cap</button><button>lmao</button><button>嘘</button></div>
+<div id="summary" aria-live="polite"></div>
+<ul id="results"></ul>
+<footer><small>入力は端末内だけ。絵文字を押すとコピーできます。</small></footer>
+</main>
+<script type="module">
+import {searchEmoji, emojiCount} from '../src/index.js';
+const query = document.querySelector('#query'), language = document.querySelector('#language');
+const results = document.querySelector('#results'), summary = document.querySelector('#summary');
+let sequence = 0;
+function update() {
+  const token = ++sequence;
+  const text = query.value;
+  const t = performance.now();
+  const matches = searchEmoji(text, {language:language.value});
+  const ms = performance.now() - t;
+  const rendered = matches.map(({emoji,label,difference}) => {
+    const li=document.createElement('li'), button=document.createElement('button'), glyph=document.createElement('span'), name=document.createElement('span');
+    glyph.textContent=emoji; glyph.className='glyph'; name.textContent=label; button.append(glyph,name);
+    if(difference){const hint=document.createElement('span'); hint.className='hint'; hint.textContent=difference; name.append(hint);}
+    button.addEventListener('click',async()=>{
+      try { await navigator.clipboard.writeText(emoji); if(token===sequence) summary.textContent=emoji+' をコピーしました'; }
+      catch { if(token===sequence) summary.textContent='コピーできませんでした'; }
+    });
+    li.append(button); return li;
+  });
+  results.replaceChildren(...rendered);
+  summary.textContent = !text.trim() ? emojiCount.toLocaleString()+' 種類から検索' :
+    matches.length ? matches.length+' 件を表示 · 検索 '+ms.toFixed(2)+' ms' : '見つかりませんでした';
+}
+query.addEventListener('input', update);
+language.addEventListener('change', update);
+for (const button of document.querySelectorAll('.examples button')) button.addEventListener('click',()=>{query.value=button.textContent;update();query.focus();});
+if (new URLSearchParams(location.search).has('q')) query.value = new URLSearchParams(location.search).get('q');
+update();
+</script>
+</body></html>

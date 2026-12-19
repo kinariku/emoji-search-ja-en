@@ -1,0 +1,11 @@
+{
+  "name":"emoji-search-ja-en",
+  "version":"0.1.0",
+  "description":"Offline Japanese/English emoji search, with language-specific slang and type-ahead",
+  "type":"module",
+  "exports":"./src/index.js",
+  "files":["src","README.md","LICENSE","UNICODE-LICENSE.txt"],
+  "license":"MIT AND Unicode-3.0",
+  "scripts":{"test":"node --test","bench":"node scripts/bench.js","demo":"python3 -m http.server 8765"},
+  "engines":{"node":">=20"}
+}
